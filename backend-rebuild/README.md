@@ -7,7 +7,14 @@ related account, configuration, preference, speech-input, app-catalog,
 app-connection, usage/trust, upload, and artifact routes needed by Nod Web.
 Other Nod API routes return `404`; Telegram is disabled, while WhatsApp setup
 and delivery are enabled. Schedule creation, updates, history, and execution
-are enabled. Usage supports reading the activity and trust ledger, exporting
+are enabled. Tasks support listing, details and activity, workspace-command
+history, title and model updates, stopping work, and schedule drafts from
+completed tasks. Local file settings expose the current protected-folder list
+and let the owner restore access to a folder; the existing preferences route
+controls whether local file access is enabled. Onboarding profile answers and
+updates-email signup use Nod's existing privacy-aware handling; signup requires
+explicit consent and enabled usage-data sharing. Usage supports reading the
+activity and trust ledger, exporting
 activity, and updating spending limits. The vault supports listing, viewing,
 revealing, importing, creating, editing, and deleting the owner's entries.
 Model connections can be added, changed, refreshed, and removed; model

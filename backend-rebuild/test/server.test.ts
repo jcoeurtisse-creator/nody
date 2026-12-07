@@ -112,6 +112,38 @@ test('runtime only exposes chat and directly related routes', () => {
     true,
   );
   assert.equal(isEnabledRoute('GET', '/api/schedule-runs'), true);
+  assert.equal(isEnabledRoute('POST', '/api/onboarding/profile'), true);
+  assert.equal(isEnabledRoute('GET', '/api/onboarding/profile'), false);
+  assert.equal(isEnabledRoute('POST', '/api/onboarding/updates-email'), true);
+  assert.equal(isEnabledRoute('GET', '/api/onboarding/updates-email'), false);
+  assert.equal(isEnabledRoute('GET', '/api/local-files/keep-out'), true);
+  assert.equal(isEnabledRoute('DELETE', '/api/local-files/keep-out'), true);
+  assert.equal(isEnabledRoute('POST', '/api/local-files/keep-out'), false);
+  assert.equal(isEnabledRoute('GET', '/api/local-files/keep-out/other'), false);
+  assert.equal(isEnabledRoute('GET', '/api/tasks'), true);
+  assert.equal(isEnabledRoute('GET', '/api/tasks/123e4567-e89b-12d3-a456-426614174000'), true);
+  assert.equal(
+    isEnabledRoute('GET', '/api/tasks/123e4567-e89b-12d3-a456-426614174000/commands'),
+    true,
+  );
+  assert.equal(
+    isEnabledRoute('GET', '/api/tasks/123e4567-e89b-12d3-a456-426614174000/schedule-draft'),
+    true,
+  );
+  assert.equal(isEnabledRoute('PATCH', '/api/tasks/123e4567-e89b-12d3-a456-426614174000'), true);
+  assert.equal(
+    isEnabledRoute('PUT', '/api/tasks/123e4567-e89b-12d3-a456-426614174000/model'),
+    true,
+  );
+  assert.equal(
+    isEnabledRoute('POST', '/api/tasks/123e4567-e89b-12d3-a456-426614174000/stop'),
+    true,
+  );
+  assert.equal(isEnabledRoute('GET', '/api/tasks/not-a-uuid'), false);
+  assert.equal(
+    isEnabledRoute('POST', '/api/tasks/123e4567-e89b-12d3-a456-426614174000/delete'),
+    false,
+  );
   assert.equal(isEnabledRoute('GET', '/api/channels'), true);
   assert.equal(isEnabledRoute('GET', '/api/channel-settings'), true);
   assert.equal(isEnabledRoute('PUT', '/api/channel-settings/whatsapp'), true);
