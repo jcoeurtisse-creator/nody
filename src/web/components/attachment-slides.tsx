@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { apiResourceCrossOrigin, apiResourceUrl } from '../lib/api';
 
 type Box = {
   x: number;
@@ -725,7 +726,15 @@ function SlideItem({ item, deck }: { item: Item; deck: Deck }) {
         .trim() || undefined,
   };
   if (item.kind === 'image')
-    return <img className="slide-item" src={item.src} alt="" style={position} />;
+    return (
+      <img
+        className="slide-item"
+        src={apiResourceUrl(item.src)}
+        crossOrigin={apiResourceCrossOrigin(item.src)}
+        alt=""
+        style={position}
+      />
+    );
   if (item.kind === 'line')
     return (
       <svg

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ImagePreview } from './attachment-images';
+import { apiResourceCrossOrigin, apiResourceUrl } from '../lib/api';
 
 export function AttachmentVideo({
   item,
@@ -41,7 +42,8 @@ export function AttachmentVideo({
       playsInline
       preload="metadata"
       muted={preview}
-      src={item.url}
+      src={apiResourceUrl(item.url)}
+      crossOrigin={apiResourceCrossOrigin(item.url)}
       aria-label={preview ? undefined : item.name}
       aria-hidden={preview || undefined}
       tabIndex={preview ? -1 : 0}

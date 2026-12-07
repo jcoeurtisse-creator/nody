@@ -31,7 +31,7 @@ import {
 } from '../../shared/presentation';
 import { Button, Checkbox, Loading, Notice } from './ui';
 import { ActionMenuItem, ActionMenuSurface, actionMenuTabTarget } from './action-menu';
-import { errorMessage, post } from '../lib/api';
+import { apiResourceCrossOrigin, apiResourceUrl, errorMessage, post } from '../lib/api';
 import {
   analyticsForCurrentSession,
   captureAnalytics,
@@ -305,7 +305,12 @@ export const MessageText = memo(function MessageText({
             },
             img: ({ src, alt }) =>
               typeof src === 'string' && /^\/api\/artifacts\/[a-f0-9-]+$/.test(src) ? (
-                <img src={src} alt={alt ?? ''} loading="lazy" />
+                <img
+                  src={apiResourceUrl(src)}
+                  crossOrigin={apiResourceCrossOrigin(src)}
+                  alt={alt ?? ''}
+                  loading="lazy"
+                />
               ) : (
                 <span>{alt || 'Image'}</span>
               ),

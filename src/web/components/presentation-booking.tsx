@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { reviewCount, type Presentation } from '../../shared/presentation';
 import { useArtifactDrawer } from './artifact-context';
 import { ArrowUpRight, CalendarClock, ChevronDown, ExternalLink, Maximize2 } from './icons';
+import { apiResourceCrossOrigin, apiUrl } from '../lib/api';
 
 const priceLabel = /price|fare|cost|total|cena|preis|prix|precio|prezzo/i;
 
@@ -53,7 +54,8 @@ function VenuePhotos({
             }
           >
             <img
-              src={`/api/artifacts/${photo.artifactId}`}
+              src={apiUrl(`/api/artifacts/${photo.artifactId}`)}
+              crossOrigin={apiResourceCrossOrigin(`/api/artifacts/${photo.artifactId}`)}
               alt={photo.alt}
               loading="lazy"
               onError={() => setFailed((current) => new Set([...current, photo.artifactId]))}
@@ -81,7 +83,8 @@ function VenuePhotos({
                 <span>{index + 1}</span>
               ) : (
                 <img
-                  src={`/api/artifacts/${item.artifactId}`}
+                  src={apiUrl(`/api/artifacts/${item.artifactId}`)}
+                  crossOrigin={apiResourceCrossOrigin(`/api/artifacts/${item.artifactId}`)}
                   alt=""
                   loading="lazy"
                   onError={() => setFailed((current) => new Set([...current, item.artifactId]))}

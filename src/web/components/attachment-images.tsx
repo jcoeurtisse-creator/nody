@@ -10,6 +10,7 @@ import { useArtifactDrawer } from './artifact-context';
 import { StickerPlayer } from './sticker-player';
 import { AttachmentVideo } from './attachment-video';
 import { Button } from './ui';
+import { apiResourceCrossOrigin, apiResourceUrl } from '../lib/api';
 export { ownedArtifactUrl } from '../lib/attachment-url';
 
 export interface ImagePreview {
@@ -53,7 +54,8 @@ function AttachmentThumbnail({ image }: { image: ImagePreview }) {
   if (kind === 'image')
     return (
       <img
-        src={image.url}
+        src={apiResourceUrl(image.url)}
+        crossOrigin={apiResourceCrossOrigin(image.url)}
         alt=""
         loading="lazy"
         className={vectorImage(image.mimeType ?? '', image.name) ? 'is-vector' : undefined}
@@ -82,7 +84,8 @@ function StickerVideo({ item }: { item: ImagePreview }) {
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    element.src = item.url;
+    element.crossOrigin = apiResourceCrossOrigin(item.url) ?? '';
+    element.src = apiResourceUrl(item.url);
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false;
     const update = () => {

@@ -5,6 +5,7 @@ import { loadAudioWaveform } from '../lib/audio-waveform';
 import { localPreviewUrl, ownedArtifactUrl } from '../lib/attachment-url';
 import type { ImagePreview } from './attachment-images';
 import { Button } from './ui';
+import { apiResourceCrossOrigin, apiResourceUrl } from '../lib/api';
 
 function audioTime(seconds: number) {
   const value = Math.max(0, Math.floor(seconds));
@@ -114,7 +115,8 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
     >
       <audio
         ref={audio}
-        src={visible ? item.url : undefined}
+        src={visible ? apiResourceUrl(item.url) : undefined}
+        crossOrigin={apiResourceCrossOrigin(item.url)}
         preload="metadata"
         onDurationChange={(event) => {
           const value = event.currentTarget.duration;
@@ -238,7 +240,11 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
           title="Download audio"
           asChild
         >
-          <a href={item.url} download={item.name} aria-label={`Download ${item.name}`}>
+          <a
+            href={apiResourceUrl(item.url)}
+            download={item.name}
+            aria-label={`Download ${item.name}`}
+          >
             <Download size={16} aria-hidden="true" />
           </a>
         </Button>

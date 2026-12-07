@@ -3,6 +3,7 @@ import Markdown from 'react-markdown';
 import type { PrivacyNoticeResponse } from '../../shared/privacy';
 import { BrandMark } from '../components/brand';
 import { Button, Loading, Notice } from '../components/ui';
+import { apiUrl } from '../lib/api';
 
 export function Privacy() {
   const [content, setContent] = useState<string | null>(null);
@@ -20,7 +21,7 @@ export function Privacy() {
     const controller = new AbortController();
     setLoading(true);
     setFailed(false);
-    void fetch('/api/privacy', {
+    void fetch(apiUrl('/api/privacy'), {
       signal: controller.signal,
       credentials: 'omit',
       cache: 'no-store',

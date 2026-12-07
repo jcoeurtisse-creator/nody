@@ -1,0 +1,25 @@
+{
+  "name": "nod-backend-rebuild",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/chat-server.ts",
+    "start": "tsx src/chat-server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/rate-limit": "^11.3.0",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.6",
+    "@types/node": "^24.19.2",
+    "tsx": "^4.20.6",
+    "typescript": "^6.0.3"
+  }
+}

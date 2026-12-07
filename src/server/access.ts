@@ -32,10 +32,17 @@ export const accessCookie = (port: number) => `nod-access-${port}`;
 export function registerLocalAccess(
   app: FastifyInstance,
   port: number,
-  access: { key: string; desktop?: boolean; origin?: string; bearer?: boolean },
+  access: {
+    key: string;
+    desktop?: boolean;
+    origin?: string;
+    bearer?: boolean;
+    webOrigins?: readonly string[];
+  },
 ) {
   const desktop = access.desktop === true;
   const origin = access.origin ? new URL(access.origin) : undefined;
+  const webOrigins = new Set(access.webOrigins ?? []);
   const hosts = new Set(
     desktop
       ? [`127.0.0.1:${port}`]
@@ -102,14 +109,50 @@ export function registerLocalAccess(
         return reply.code(403).send({ error: 'Invalid origin.' });
       }
       if (
-        (origin
-          ? request.headers.origin !== origin.origin
-          : requested.protocol !== 'http:' ||
-            request.headers.origin !== requested.origin ||
-            !hosts.has(requested.host)) ||
+        (!webOrigins.has(request.headers.origin) &&
+          (origin
+            ? request.headers.origin !== origin.origin
+            : requested.protocol !== 'http:' ||
+              request.headers.origin !== requested.origin ||
+              !hosts.has(requested.host))) ||
         (desktop && request.headers.origin !== `http://127.0.0.1:${port}`)
       )
         return reply.code(403).send({ error: 'This origin is not permitted.' });
+    }
+    const webOrigin = request.headers.origin && webOrigins.has(request.headers.origin);
+    if (webOrigin) {
+      reply
+        .header('Access-Control-Allow-Origin', request.headers.origin!)
+        .header('Access-Control-Allow-Credentials', 'true');
+      const vary = String(reply.getHeader('Vary') ?? '');
+      if (!vary.split(',').some((value) => value.trim().toLowerCase() === 'origin'))
+        reply.header('Vary', vary ? `${vary}, Origin` : 'Origin');
+    }
+    const preflight =
+      request.method === 'OPTIONS' &&
+      !!request.headers['access-control-request-method'] &&
+      (path === '/api' || path.startsWith('/api/'));
+    if (preflight) {
+      const method = request.headers['access-control-request-method']!.toUpperCase();
+      const methods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+      const allowedHeaders = ['content-type', 'authorization', 'x-nod-account'];
+      const requestedHeaders =
+        request.headers['access-control-request-headers']
+          ?.split(',')
+          .map((header) => header.trim().toLowerCase())
+          .filter(Boolean) ?? [];
+      if (
+        !webOrigin ||
+        !methods.includes(method) ||
+        requestedHeaders.some((header) => !allowedHeaders.includes(header))
+      )
+        return reply.code(403).send({ error: 'This preflight request is not permitted.' });
+      return reply
+        .header('Access-Control-Allow-Methods', methods.join(', '))
+        .header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-nod-Account')
+        .header('Access-Control-Max-Age', '600')
+        .code(204)
+        .send();
     }
     const pageNavigation =
       request.method === 'GET' &&
@@ -148,6 +191,7 @@ export function registerLocalAccess(
       });
     if (
       request.headers['sec-fetch-site'] === 'cross-site' &&
+      !webOrigin &&
       !appCallback &&
       !pageNavigation &&
       !(
@@ -166,7 +210,7 @@ export function registerLocalAccess(
       return reply
         .header(
           'Set-Cookie',
-          `${cookie}=${access.key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000${origin?.protocol === 'https:' ? '; Secure' : ''}`,
+          `${cookie}=${access.key}; Path=/; HttpOnly; SameSite=${webOrigins.size ? 'None; Secure; Partitioned' : 'Strict'}; Max-Age=34560000${!webOrigins.size && origin?.protocol === 'https:' ? '; Secure' : ''}`,
         )
         .code(204)
         .send();

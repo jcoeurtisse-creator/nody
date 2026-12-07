@@ -30,6 +30,38 @@ export function serverNetwork(environment: Record<string, string | undefined>) {
     throw new Error(
       'NOD_AUTH_TOKEN must contain at least 43 letters, digits, underscores or hyphens.',
     );
+  const webOrigins =
+    environment.NOD_WEB_ORIGIN === undefined
+      ? []
+      : [
+          ...new Set(
+            environment.NOD_WEB_ORIGIN.split(',').map((value) => {
+              let webOrigin: URL;
+              try {
+                webOrigin = new URL(value.trim());
+              } catch {
+                throw new Error('NOD_WEB_ORIGIN must contain HTTPS origins.');
+              }
+              if (
+                webOrigin.protocol !== 'https:' ||
+                webOrigin.username ||
+                webOrigin.password ||
+                webOrigin.pathname !== '/' ||
+                webOrigin.search ||
+                webOrigin.hash
+              )
+                throw new Error('NOD_WEB_ORIGIN must contain HTTPS origins without paths.');
+              return webOrigin.origin;
+            }),
+          ),
+        ];
+  if (environment.NOD_WEB_ORIGIN !== undefined && !environment.NOD_WEB_ORIGIN.trim())
+    throw new Error('NOD_WEB_ORIGIN must contain HTTPS origins.');
+  if (
+    webOrigins.length &&
+    (environment.NOD_PUBLIC_URL === undefined || url.protocol !== 'https:' || !authToken)
+  )
+    throw new Error('NOD_WEB_ORIGIN requires an HTTPS NOD_PUBLIC_URL and NOD_AUTH_TOKEN.');
   if (!desktop && (!local.has(host) || !local.has(url.hostname)) && !authToken)
     throw new Error('Set NOD_AUTH_TOKEN before making Nod available beyond localhost.');
   return {
@@ -38,5 +70,6 @@ export function serverNetwork(environment: Record<string, string | undefined>) {
     publicOrigin: url.origin,
     authToken,
     accessOrigin: environment.NOD_PUBLIC_URL !== undefined ? url.origin : undefined,
+    webOrigins,
   };
 }

@@ -3,6 +3,7 @@ import { ownedArtifactUrl } from '../lib/attachment-url';
 import type { ImagePreview } from './attachment-images';
 import { FileGlyph } from './attachment-glyph';
 import { Button, Skeleton } from './ui';
+import { apiResourceUrl } from '../lib/api';
 
 export function PreviewUnavailable({
   item,
@@ -17,7 +18,7 @@ export function PreviewUnavailable({
       <span>{message}</span>
       {item.downloadUrl && ownedArtifactUrl(item.downloadUrl) && (
         <Button variant="outline" size="sm" asChild>
-          <a href={item.downloadUrl} download={item.name}>
+          <a href={apiResourceUrl(item.downloadUrl)} download={item.name}>
             <Download size={16} aria-hidden="true" />
             Download
           </a>

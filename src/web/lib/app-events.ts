@@ -1,5 +1,6 @@
 import { feedbackClient } from './feedback-client';
 import { recordFeedbackError } from './feedback-errors';
+import { API_BASE, apiUrl } from './api';
 import { sessionStore } from './session';
 
 export function subscribeAppEvents(
@@ -51,7 +52,9 @@ export function subscribeAppEvents(
   function connect() {
     if (!current()) return;
     release();
-    const events = new EventSource(`/api/events?account=${encodeURIComponent(owner)}`);
+    const events = new EventSource(apiUrl(`/api/events?account=${encodeURIComponent(owner)}`), {
+      withCredentials: Boolean(API_BASE),
+    });
     source = events;
     feedbackClient.sources.push(events);
     let opened = false;

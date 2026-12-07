@@ -38,7 +38,13 @@ import { PreviewLoading, PreviewUnavailable } from './attachment-status';
 const AttachmentData = lazy(() => import('./attachment-data'));
 const PdfPreview = lazy(() => import('./attachment-pdf'));
 import { FileActions, fileDrag, prepareFile } from './file-actions';
-import { apiResponse, errorMessage, responseError } from '../lib/api';
+import {
+  apiResourceCrossOrigin,
+  apiResourceUrl,
+  apiResponse,
+  errorMessage,
+  responseError,
+} from '../lib/api';
 import { Button } from './ui';
 import { Tooltip } from './tooltip';
 import { SharedMessageCard } from './shared-message-card';
@@ -87,7 +93,8 @@ function ImageView({
       <img
         draggable
         onDragStart={(event) => fileDrag(event, item)}
-        src={item.url}
+        src={apiResourceUrl(item.url)}
+        crossOrigin={apiResourceCrossOrigin(item.url)}
         alt={item.name}
         className={vectorImage(item.mimeType ?? '', item.name) ? 'is-vector' : undefined}
         onLoad={(event) => {

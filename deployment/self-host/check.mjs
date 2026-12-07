@@ -221,7 +221,7 @@ try {
       ].join('\n'),
       { mode: 0o600 },
     );
-    for (const service of ['server', 'workspace', 'browser', 'workspace-network'])
+    for (const service of ['server', 'workspace', 'workspace-network'])
       await compose(
         'run',
         '--rm',
@@ -251,17 +251,14 @@ try {
   const id = randomUUID();
   const probe = `
     import assert from 'node:assert/strict';
-    import { createHash } from 'node:crypto';
     import { mkdir, readFile, writeFile } from 'node:fs/promises';
     import { createDockerWorkspace } from './src/providers/docker/index.ts';
-    import { createContainerBrowserComputer } from './src/providers/container-browser/index.ts';
     import { pool } from './src/server/db.ts';
     const id=${JSON.stringify(id)};
     const root=process.env.NOD_DATA_ROOT;
     const path=root+'/workspaces/'+id;
     await mkdir(path,{recursive:true});
     const workspace=createDockerWorkspace({container:process.env.WORKSPACE_CONTAINER,workspaceRoot:root+'/workspaces'});
-    const browser=createContainerBrowserComputer({container:process.env.BROWSER_CONTAINER,dataRoot:root});
     try {
       const chunks=[];
       const session=workspace.open({threadId:id,workspacePath:path,signal:new AbortController().signal});
@@ -272,25 +269,11 @@ try {
       await pool.query('CREATE TABLE nod_hosting_probe (value text NOT NULL)');
       await pool.query('INSERT INTO nod_hosting_probe VALUES ($1)',['synthetic-persistence']);
       await writeFile(root+'/hosting-probe','synthetic-persistence');
-      await assert.rejects(browser.act(id,{action:'snapshot'}),error=>error.code==='browser_not_open');
-      const opened=await browser.act(id,{action:'open',url:'https://example.com/'});
-      assert.equal(new URL(opened.url).hostname,'example.com');
-      const marker='nod-browser-'+id;
-      await browser.act(id,{action:'evaluate',script:'(() => { const heading=document.createElement("h1"); heading.textContent='+JSON.stringify(marker)+'; const button=document.createElement("button"); button.textContent="Complete synthetic check"; button.onclick=()=>{heading.textContent+=" complete";}; document.body.replaceChildren(heading,button); })()'});
-      assert.ok((await browser.act(id,{action:'snapshot'})).text.includes(marker));
-      await browser.act(id,{action:'click',selector:'button'});
-      assert.ok((await browser.act(id,{action:'snapshot'})).text.includes(marker+' complete'));
-      const screenshot=await browser.screenshot(id);
-      assert.ok(screenshot && screenshot.length>1000);
-      assert.equal(screenshot.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-      assert.equal(screenshot.subarray(12,16).toString(),'IHDR');
-      assert.ok(screenshot.readUInt32BE(16)>0 && screenshot.readUInt32BE(20)>0);
-      console.log('Chromium opened a public page, rendered and clicked a synthetic control, and captured a PNG ('+screenshot.length+' bytes, sha256 '+createHash('sha256').update(screenshot).digest('hex')+').');
       const denied=await fetch('http://runtime:2375/containers/json');
       assert.equal(denied.status,403);
       const control=await session.exec(${JSON.stringify(networkScript)});
       assert.equal(control.exitCode,0);
-    } finally {await workspace.dispose();await browser.dispose();await pool.end();}
+    } finally {await workspace.dispose();await pool.end();}
   `;
   console.log(
     (
@@ -300,9 +283,7 @@ try {
       )
     ).trim(),
   );
-  console.log(
-    'Workspace execution, Chromium rendering, secret isolation, and private runtime network passed.',
-  );
+  console.log('Workspace execution, secret isolation, and private runtime network passed.');
   const firstPostgres = (await compose('ps', '--quiet', 'postgres')).trim();
   const firstDirectory = directory;
   const firstEnvFile = envFile;
@@ -387,7 +368,6 @@ try {
       '120',
       'server',
       'workspace',
-      'browser',
     );
   assert.equal((await request(originalToken)).status, 401);
   assert.equal(

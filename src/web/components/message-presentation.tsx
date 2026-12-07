@@ -5,6 +5,7 @@ import { useArtifactDrawer } from './artifact-context';
 import { useAnalyticsView } from '../hooks/use-analytics-view';
 import { captureAnalytics } from '../lib/analytics';
 import { Button } from './ui';
+import { apiResourceCrossOrigin, apiUrl } from '../lib/api';
 
 const ConnectApps = lazy(() =>
   import('./presentation-apps').then((m) => ({ default: m.ConnectApps })),
@@ -193,7 +194,8 @@ function PresentedImage({ visual }: { visual: Visual<'image'> }) {
       }}
     >
       <img
-        src={`/api/artifacts/${visual.artifactId}`}
+        src={apiUrl(`/api/artifacts/${visual.artifactId}`)}
+        crossOrigin={apiResourceCrossOrigin(`/api/artifacts/${visual.artifactId}`)}
         alt={visual.alt}
         loading="lazy"
         onError={() => setFailed(true)}

@@ -331,6 +331,7 @@ export async function createChannelSettings(
     keyStore: CredentialKeyStore;
     verifier: ChannelSetupVerifier;
     managed?: ReturnType<typeof managedChannelEnvironment>;
+    providers?: readonly ChannelProvider[];
     apply(environment: Record<string, string>): Promise<void>;
     linkStatus?(): Promise<ChannelLinkStatus>;
     cancelPairing?(pairingId: string, restart?: boolean): Promise<boolean>;
@@ -340,6 +341,14 @@ export async function createChannelSettings(
 ) {
   const owner = z.string().min(1).max(200).parse(options.ownerId);
   const managed = options.managed ?? {};
+  const providers = new Set(options.providers ?? (['telegram', 'whatsapp'] as const));
+  const allowedProviders = (provider: ChannelProvider) => providers.has(provider);
+  function parseProvider(value: string): ChannelProvider {
+    const provider = providerSchema.parse(value);
+    if (!allowedProviders(provider))
+      throw Object.assign(new Error('This messaging channel is not enabled.'), { statusCode: 404 });
+    return provider;
+  }
   const store = await databaseStore(pool, owner);
   const exclusive = createLock();
   let key: Promise<Buffer> | undefined;
@@ -359,9 +368,14 @@ export async function createChannelSettings(
   }
   async function environment() {
     const rows = await store.read();
-    const result: Record<string, string> = Object.assign({}, ...Object.values(managed));
+    const result: Record<string, string> = Object.assign(
+      {},
+      ...[...providers].flatMap((provider) => (managed[provider] ? [managed[provider]] : [])),
+    );
+    for (const provider of ['telegram', 'whatsapp'] as const)
+      if (!allowedProviders(provider)) result[`${provider.toUpperCase()}_ENABLED`] = 'false';
     for (const row of rows) {
-      providerSchema.parse(row.provider);
+      if (!allowedProviders(row.provider)) continue;
       if (managed[row.provider]) continue;
       if (row.enabled && row.ciphertext) {
         Object.assign(result, openChannelSettings(await encryptionKey(), owner, row));
@@ -375,8 +389,10 @@ export async function createChannelSettings(
     try {
       observed = options.observed?.();
     } catch {}
-    const rows = (await store.read()).filter((row) => !managed[row.provider]);
-    for (const provider of ['telegram', 'whatsapp'] as const) {
+    const rows = (await store.read()).filter(
+      (row) => allowedProviders(row.provider) && !managed[row.provider],
+    );
+    for (const provider of providers) {
       const values = managed[provider];
       if (!values) continue;
       const mode = values[`${provider.toUpperCase()}_MODE`];
@@ -440,6 +456,7 @@ export async function createChannelSettings(
     return exclusive(async () => {
       const rows = (await store.read()).filter(
         (row) =>
+          allowedProviders(row.provider) &&
           !managed[row.provider] &&
           row.enabled &&
           row.summary.webhookStatus === 'registration_pending',
@@ -458,6 +475,8 @@ export async function createChannelSettings(
     });
   }
   async function change(provider: ChannelProvider, input?: unknown, cancelPairingId?: string) {
+    if (!allowedProviders(provider))
+      throw Object.assign(new Error('This messaging channel is not enabled.'), { statusCode: 404 });
     return exclusive(async () => {
       if (managed[provider]) throw new ChannelSetupFailure('server_managed');
       if (cancelPairingId && !(await options.cancelPairing?.(cancelPairingId))) {
@@ -529,6 +548,8 @@ export async function createChannelSettings(
     });
   }
   async function reconnect(provider: ChannelProvider) {
+    if (!allowedProviders(provider))
+      throw Object.assign(new Error('This messaging channel is not enabled.'), { statusCode: 404 });
     return exclusive(async () => {
       const channel = (await status()).channels.find((item) => item.provider === provider);
       if (!channel?.enabled) throw new ChannelSetupFailure('pairing_unavailable');
@@ -579,6 +600,7 @@ export async function createChannelSettings(
     const provider = providerSchema.safeParse(request.channelId);
     if (
       !provider.success ||
+      !allowedProviders(provider.data) ||
       !pairingRequestSchema.safeParse(request).success ||
       !pairingSender[provider.data].safeParse(request).success
     )
@@ -623,6 +645,8 @@ export async function createChannelSettings(
     return paired;
   }
   async function restartPairing(provider: ChannelProvider) {
+    if (!allowedProviders(provider))
+      throw Object.assign(new Error('This messaging channel is not enabled.'), { statusCode: 404 });
     return exclusive(async () => {
       if (managed[provider]) throw new ChannelSetupFailure('server_managed');
       const current = await savedRow(provider);
@@ -706,7 +730,7 @@ export async function createChannelSettings(
       scope.post<{ Params: { provider: string } }>(
         '/api/channel-settings/:provider/reconnect',
         { bodyLimit: 1024 },
-        (request) => reconnect(providerSchema.parse(request.params.provider)),
+        (request) => reconnect(parseProvider(request.params.provider)),
       );
       scope.get('/api/channel-settings/whatsapp/pairing', async (_request, reply) => {
         reply.header('Cache-Control', 'no-store');
@@ -739,7 +763,7 @@ export async function createChannelSettings(
       scope.put<{ Params: { provider: string } }>(
         '/api/channel-settings/:provider',
         { bodyLimit: 16_384 },
-        async (request) => change(providerSchema.parse(request.params.provider), request.body),
+        async (request) => change(parseProvider(request.params.provider), request.body),
       );
       scope.post('/api/channel-settings/telegram/pairing', { bodyLimit: 1024 }, () =>
         restartPairing('telegram'),
@@ -749,7 +773,7 @@ export async function createChannelSettings(
       );
       scope.delete<{ Params: { provider: string } }>(
         '/api/channel-settings/:provider',
-        async (request) => change(providerSchema.parse(request.params.provider)),
+        async (request) => change(parseProvider(request.params.provider)),
       );
     });
   }

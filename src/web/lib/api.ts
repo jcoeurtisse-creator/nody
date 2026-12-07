@@ -3,6 +3,21 @@ import { feedbackActivity } from './feedback-activity';
 import { feedbackClient } from './feedback-client';
 import { recordFeedbackError, setFeedbackErrorOwner } from './feedback-errors';
 
+export const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+export const API_CREDENTIALS = API_BASE ? 'include' : 'same-origin';
+
+export function apiUrl(path: string) {
+  return `${API_BASE}${path}`;
+}
+
+export function apiResourceUrl(url: string) {
+  return url.startsWith('/api/') ? apiUrl(url) : url;
+}
+
+export function apiResourceCrossOrigin(url: string) {
+  return API_BASE && url.startsWith('/api/') ? 'use-credentials' : undefined;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -112,10 +127,10 @@ async function request<T>(
     });
   };
   try {
-    const response = await fetch(path, {
+    const response = await fetch(apiUrl(path), {
       ...options,
       headers,
-      credentials: 'same-origin',
+      credentials: API_CREDENTIALS,
       signal,
     });
     if (

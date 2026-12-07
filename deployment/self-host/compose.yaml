@@ -40,8 +40,6 @@ services:
         condition: service_healthy
       runtime:
         condition: service_started
-      browser:
-        condition: service_healthy
       workspace:
         condition: service_started
     healthcheck:
@@ -84,39 +82,6 @@ services:
     security_opt: [no-new-privileges:true]
     pids_limit: 64
     mem_limit: 128m
-
-  browser:
-    build:
-      context: ../..
-      dockerfile: Dockerfile.browser
-    image: nod-browser:${NOD_IMAGE_TAG:-local}
-    container_name: nod-browser-${COMPOSE_PROJECT_NAME:-nod-server}
-    hostname: nod-browser
-    restart: unless-stopped
-    init: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    read_only: true
-    pids_limit: 1024
-    mem_limit: ${NOD_BROWSER_MEMORY:-3g}
-    shm_size: 512m
-    volumes:
-      - browser-data:/data
-    tmpfs:
-      - /tmp:size=512m
-      - /home/node:uid=1000,gid=1000,mode=700,size=256m
-    networks: [browser]
-    healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          'const s=require("node:net").connect("/data/control.sock");s.on("connect",()=>{s.end();process.exit(0)});s.on("error",()=>process.exit(1))',
-        ]
-      interval: 5s
-      timeout: 3s
-      retries: 30
 
   workspace:
     build:
@@ -208,7 +173,6 @@ networks:
   control:
     internal: true
   outbound:
-  browser:
   workspace:
 
 volumes:
@@ -216,6 +180,5 @@ volumes:
   postgres-data:
   workspace-data:
   workspace-tools:
-  browser-data:
   https-data:
   https-config:

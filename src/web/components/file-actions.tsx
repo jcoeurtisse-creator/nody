@@ -6,7 +6,7 @@ import type { ImagePreview } from './attachment-images';
 import { ownedArtifactUrl } from '../lib/attachment-url';
 import { copyImage, selectedText } from '../lib/clipboard';
 import { desktopFileAction, desktopFilesAvailable, nativeFileMenu } from '../lib/desktop';
-import { errorMessage } from '../lib/api';
+import { apiResourceUrl, errorMessage } from '../lib/api';
 import { Button } from './ui';
 import { analyticsForCurrentSession } from '../lib/analytics';
 import { attachmentKind } from '../lib/attachment-kind';
@@ -32,7 +32,10 @@ export function fileDrag(event: React.DragEvent, item: ImagePreview) {
   const artifact = artifactFromPreview(item);
   if (!ownedArtifactUrl(artifact.url)) return;
   event.dataTransfer.setData('application/x-nod-artifact', JSON.stringify(artifact));
-  event.dataTransfer.setData('text/uri-list', new URL(artifact.url, location.origin).href);
+  event.dataTransfer.setData(
+    'text/uri-list',
+    new URL(apiResourceUrl(artifact.url), location.origin).href,
+  );
   event.dataTransfer.effectAllowed = 'copy';
   if (desktopFilesAvailable()) {
     event.preventDefault();
@@ -213,7 +216,11 @@ export function FileActions({
             </>
           ) : (
             <Button variant="ghost" size="icon" title="Download file" asChild>
-              <a href={artifact.url} download={item.name} aria-label={`Download ${item.name}`}>
+              <a
+                href={apiResourceUrl(artifact.url)}
+                download={item.name}
+                aria-label={`Download ${item.name}`}
+              >
                 <Download size={15} />
               </a>
             </Button>

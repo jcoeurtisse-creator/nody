@@ -224,7 +224,7 @@ import {
   workOrigin,
   type TurnRef,
 } from './thread.ts';
-import type { VaultActivityReason } from '../shared/contracts.ts';
+import type { ChannelProvider, VaultActivityReason } from '../shared/contracts.ts';
 import { createTriage, getPreferences } from './triage.ts';
 import { createTasks } from './tasks.ts';
 import { createActivity, createActivityLine } from './activity.ts';
@@ -356,6 +356,7 @@ export function modelEnvironment(
 export function createDefaultAdapters(
   env: Record<string, string | undefined> = process.env,
   computer?: { ready(signal?: AbortSignal): Promise<void>; available(): boolean },
+  callbackOrigin?: string,
 ): ApplicationAdapters {
   const bootstrap = modelEnvironment(env);
   const { provider } = bootstrap;
@@ -510,7 +511,7 @@ export function createDefaultAdapters(
     },
   });
   const integrationBrowser = createIntegrationBrowser(
-    desktopMode ? undefined : { origin: publicOrigin },
+    desktopMode ? undefined : { origin: callbackOrigin ?? publicOrigin },
   );
   const integrationProxy = createComposioProxy({
     dataRoot,
@@ -682,6 +683,12 @@ export async function createApplication(
   adapters: ApplicationAdapters,
   options: {
     workers?: boolean;
+    threadWorkersOnly?: boolean;
+    memoryLearning?: boolean;
+    procedureCuration?: boolean;
+    scheduleWorkers?: boolean;
+    channelProviders?: readonly ChannelProvider[];
+    callbackOrigin?: string;
     channels?: boolean;
     heartbeat?: boolean;
     rateLimit?: boolean;
@@ -717,6 +724,12 @@ async function initializeApplication(
   adapters: ApplicationAdapters,
   options: {
     workers?: boolean;
+    threadWorkersOnly?: boolean;
+    memoryLearning?: boolean;
+    procedureCuration?: boolean;
+    scheduleWorkers?: boolean;
+    channelProviders?: readonly ChannelProvider[];
+    callbackOrigin?: string;
     channels?: boolean;
     heartbeat?: boolean;
     rateLimit?: boolean;
@@ -1159,7 +1172,9 @@ async function initializeApplication(
     watchable: (connectionIds, client) => integrations.watchable(connectionIds, client),
     watchState: async (connectionIds) => integrations.watchState(connectionIds),
   });
-  await personal.initialize({ workers: options.workers });
+  await personal.initialize({
+    workers: options.workers !== false || options.scheduleWorkers === true,
+  });
   const tasks = createTasks({
     pool,
     ownerId,
@@ -1234,7 +1249,8 @@ async function initializeApplication(
       };
     },
     onTaskDone: (taskId) => {
-      if (options.workers !== false) void procedureCurator.enqueue(taskId);
+      if (options.workers !== false || options.procedureCuration)
+        void procedureCurator.enqueue(taskId);
     },
     ...(adapters.models
       ? { validateModel: (choice: ModelSelection) => adapters.models!.validateChoice(choice) }
@@ -1341,7 +1357,7 @@ async function initializeApplication(
     analytics: captureAnalytics,
     analyticsConsent,
     ownerId,
-    baseUrl: publicOrigin,
+    baseUrl: options.callbackOrigin ?? publicOrigin,
     grantVault,
     transport: createDiscoveredTransport(),
     oauth: createDiscoveredOAuth(),
@@ -1425,7 +1441,7 @@ async function initializeApplication(
     lockActivity: (client) => lockProactivity(client, ownerId),
     removeActivity: (id, client) => proactivity.forgetSource(`connections:${id}`, client),
     refresh,
-    baseUrl: publicOrigin,
+    baseUrl: options.callbackOrigin ?? publicOrigin,
     callbackReturnTo: desktopMode ? 'window' : undefined,
     discovered,
     browserAccounts: (client) => vault.list(ownerId, client),
@@ -2149,14 +2165,18 @@ async function initializeApplication(
     replyChannel?: string,
   ) => reactToAssistantMessage(messageId, reaction, wake, userMessages, replyChannel);
   let startThreadConsumers: (() => Promise<void>) | undefined;
-  if (options.workers !== false) {
-    if (options.heartbeat !== false) await triage.initializeHeartbeat();
+  if (options.workers !== false && options.heartbeat !== false) await triage.initializeHeartbeat();
+  if (options.workers !== false || options.memoryLearning) {
     await initializeMemoryLearning({
       boss,
       consumers,
       run: () => analytics.withSystemWork(ownerId, 'memory_learning', learning.run),
     });
+  }
+  if (options.workers !== false || options.procedureCuration) {
     await procedureCurator.start();
+  }
+  if (options.workers !== false || options.threadWorkersOnly) {
     startThreadConsumers = startThreadWorkers.bind(undefined, {
       present: communication.present,
       taskChecks: tasks.resumeDue,
@@ -2871,6 +2891,7 @@ async function initializeApplication(
         keyStore: adapters.keyStore,
         verifier: setup.verifier,
         managed: setup.managed,
+        providers: options.channelProviders,
         linkStatus: async () => {
           if (!channels) throw new Error('Messaging is not ready.');
           return channels.pairing();

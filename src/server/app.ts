@@ -28,6 +28,7 @@ import {
   desktopAccess,
   ownerId,
   port,
+  webOrigins,
 } from './config.ts';
 import { events, refresh, type ServerEvent } from './events.ts';
 import { afterCommit, transaction } from './transaction.ts';
@@ -432,6 +433,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
           key: authToken ?? (await accessKey(dataRoot)),
           origin: accessOrigin,
           bearer: authToken !== undefined,
+          webOrigins,
         },
   );
   app.addHook('preValidation', async (request) => {

@@ -11,6 +11,7 @@ import {
 import { copyContent } from '../lib/clipboard';
 import { CardPickContext, type CardPick } from './card-pick-context';
 import { AlertCircle, Check, ChevronDown, Copy, ExternalLink, PenLine, Send } from './icons';
+import { apiResourceCrossOrigin, apiUrl } from '../lib/api';
 
 export { CardPickContext, type CardPick };
 
@@ -239,7 +240,8 @@ function Picture({
     <img
       className={className}
       data-logo={logo || undefined}
-      src={`/api/artifacts/${item.image.artifactId}`}
+      src={apiUrl(`/api/artifacts/${item.image.artifactId}`)}
+      crossOrigin={apiResourceCrossOrigin(`/api/artifacts/${item.image.artifactId}`)}
       alt={item.image.alt}
       loading="lazy"
       draggable={false}
@@ -603,7 +605,8 @@ function Pins({
           {map.tiles.map((tile) => (
             <img
               key={tile.artifactId}
-              src={`/api/artifacts/${tile.artifactId}`}
+              src={apiUrl(`/api/artifacts/${tile.artifactId}`)}
+              crossOrigin={apiResourceCrossOrigin(`/api/artifacts/${tile.artifactId}`)}
               alt=""
               draggable={false}
               onError={() => setBroken(true)}

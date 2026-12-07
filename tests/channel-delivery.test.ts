@@ -356,6 +356,55 @@ test('a newer unchanged channel status suppresses an older observation that fini
 });
 
 test(
+  'WhatsApp-only channel settings ignore saved and managed Telegram configuration',
+  { skip: !process.env.TEST_DATABASE_URL },
+  async (t) => {
+    const schema = `test_channel_whatsapp_only_${randomUUID().replaceAll('-', '')}`;
+    const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const database = new pg.Pool({
+      connectionString: process.env.TEST_DATABASE_URL,
+      options: `-c search_path=${schema}`,
+    });
+    t.after(async () => {
+      await database.end();
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+      await admin.end();
+    });
+
+    const settings = await createChannelSettings(database, {
+      ownerId: 'whatsapp-only-fixture',
+      keyStore: {
+        id: 'fixture',
+        configured: true,
+        getKey: async () => randomBytes(32),
+      },
+      verifier: createChatSdkSetupVerifier(),
+      managed: managedChannelEnvironment({
+        TELEGRAM_ENABLED: 'true',
+        TELEGRAM_BOT_TOKEN: token,
+        TELEGRAM_ALLOWED_USER_ID: '42',
+      }),
+      providers: ['whatsapp'],
+      apply: async () => {},
+    });
+    await database.query(
+      `INSERT INTO channel_settings(owner_id,provider,enabled,ciphertext,summary)
+       VALUES($1,'telegram',true,NULL,'{"provider":"telegram","enabled":true}')`,
+      ['whatsapp-only-fixture'],
+    );
+
+    const environment = await settings.environment();
+    assert.equal(environment.TELEGRAM_ENABLED, 'false');
+    assert.equal(environment.TELEGRAM_BOT_TOKEN, undefined);
+    assert.deepEqual(
+      (await settings.status()).channels.map((channel) => channel.provider),
+      [],
+    );
+  },
+);
+
+test(
   'managed channels shadow saved credentials, refuse changes and restore saved configuration when removed',
   { skip: !process.env.TEST_DATABASE_URL },
   async (t) => {

@@ -9,6 +9,7 @@ import { SKIP, visit } from 'unist-util-visit';
 import { rehypeLocalLinks, remarkLinkDestinations } from './markdown';
 import { isConnectionBridge } from './connection-url';
 import { appPagePath } from '../../shared/app-links';
+import { apiUrl } from './api';
 
 export type SetupKind = 'vault' | 'app';
 type SafeLink =
@@ -106,7 +107,7 @@ export function safeMessageLink(link: string, origin: string): SafeLink | null {
       if (url.origin !== base.origin || !localPath.test(path) || !localPath.test(url.pathname))
         return null;
       if (url.pathname.startsWith('/api/artifacts/'))
-        return { href: url.pathname, kind: 'artifact' };
+        return { href: apiUrl(url.pathname), kind: 'artifact' };
       return { href: url.pathname, kind: 'setup', setup: 'vault' };
     }
     return { href: url.href, kind: 'external' };

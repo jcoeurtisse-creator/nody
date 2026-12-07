@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { FileText, Minus, Plus } from './icons';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { localPreviewUrl, ownedArtifactUrl } from '../lib/attachment-url';
+import { API_BASE, apiResourceUrl } from '../lib/api';
 import { Button } from './ui';
 import { PreviewLoading } from './attachment-status';
 
@@ -22,7 +23,8 @@ export const loadPreviewPdf: LoadPdf = async (url, signal) => {
   signal.throwIfAborted();
   pdf.GlobalWorkerOptions.workerSrc = worker.default;
   return pdf.getDocument({
-    url,
+    url: apiResourceUrl(url),
+    withCredentials: Boolean(API_BASE),
     verbosity: 0,
     enableXfa: false,
     useWasm: false,

@@ -30,6 +30,7 @@ import {
 } from './attachment-frame';
 import { SlidesView } from './attachment-slides';
 import { Tabs } from './tabs';
+import { API_CREDENTIALS, apiResourceUrl } from '../lib/api';
 
 type DataKind =
   | 'markdown'
@@ -509,9 +510,9 @@ export default function AttachmentData({
     }
     void (async () => {
       try {
-        const response = await fetch(item.url, {
+        const response = await fetch(apiResourceUrl(item.url), {
           signal: controller.signal,
-          credentials: 'same-origin',
+          credentials: API_CREDENTIALS,
         });
         if (!response.ok) throw new Error('File unavailable');
         const data = await response.arrayBuffer();
